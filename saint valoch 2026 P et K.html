@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Saint-Valoch' 2026 K+P</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Little+Days&display=swap" rel="stylesheet">
+
+<style>
+  
+  @font-face{
+  font-family: "LittleDaysLocal";
+  src: url("Little days.ttf") format("truetype");
+  font-display: swap;
+}
+
+
+
+
+html, body { height: 100%; }
+
+body{
+  margin: 0;
+
+  /* ta police globale (ex: LittleDaysLocal) */
+  font-family: "LittleDaysLocal", cursive;
+
+  background-image: url("monet.jpg");
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+
+  /* =================== PUZZLE (9 pièces, swap libre) =================== */
+
+ #puzzleScreen{
+  position: fixed;
+  inset: 0;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  z-index: 9999;
+  padding: 24px;
+  text-align: center;
+}
+
+#puzzleScreen h2{
+  margin: 0 0 16px;
+}
+
+
+  #puzzleScreen h2{
+    margin:0 0 14px;
+    text-align:center;
+    font-size: 28px;
+  }
+
+#puzzleGrid{
+  display: grid;
+  grid-template-columns: repeat(3,110px);
+  gap: 10px;
+  margin: 0 auto;           /* centre le bloc */
+  justify-content: center;  /* centre dans la grille */
+  align-content: center;
+}
+
+
+  .tile{
+    width:110px;
+    height:110px;
+    cursor:pointer;
+    background-color:#fff;
+    border:2px solid #111;
+    border-radius:12px;
+    box-shadow: 0 10px 22px rgba(0,0,0,.14);
+    transition: transform .08s ease;
+
+    /* coeur complet 3x3 intégré */
+    background-image: url('data:image/svg+xml;utf8,\
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="330" viewBox="0 0 330 330">\
+<rect width="330" height="330" fill="white"/>\
+<path d="M165 285 C102 238,52 200,52 140 C52 100,82 72,122 72 C145 72,160 83,165 95 C170 83,185 72,208 72 C248 72,278 100,278 140 C278 200,228 238,165 285 Z" fill="red"/>\
+</svg>');
+    background-size: 330px 330px;
+    background-repeat:no-repeat;
+  }
+  .tile:active{ transform: scale(.98); }
+  .tile.selected{
+    outline: 5px solid #2a6b3f;
+    outline-offset: -4px;
+  }
+
+  /* =================== SITE =================== */
+
+  #mainSite{ display:none; }
+
+  .wrap{ max-width:1000px; margin:auto; padding:30px; }
+
+  .bigTitle{
+  font-family:"LittleDaysLocal", cursive;
+  font-size: clamp(36px, 6vw, 52px);
+  margin: 8px 0 6px;
+  color:white;
+  text-shadow: 0 3px 10px rgba(0,0,0,.5);
+}
+
+
+  .card{
+    background: rgba(180,215,170,.75);
+    padding: 20px;
+    border-radius: 22px;
+    margin-top: 16px;
+  }
+
+  .gallery{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+  }
+  .gallery img{
+    width:100%;
+    border-radius:16px;
+    display:block;
+  }
+
+  .counter{ display:flex; gap:10px; flex-wrap:wrap; }
+  .chip{
+    background: rgba(255,255,255,.72);
+    padding: 10px;
+    border-radius: 12px;
+    min-width: 90px;
+    text-align:center;
+  }
+
+  button{
+    padding:10px 14px;
+    border-radius:14px;
+    border:none;
+    background:#48825a;
+    color:white;
+    font-family:inherit;
+    font-size: clamp(16px, 2.2vw, 18px);
+    cursor:pointer;
+  }
+
+  footer{ text-align:center; margin-top:20px; }
+
+  /* =================== COEURS (fond + feu d’artifice) =================== */
+
+  .hearts{ position:fixed; inset:0; pointer-events:none; }
+
+  .heart{
+    position:absolute;
+    width:14px;height:14px;
+    transform:rotate(45deg);
+    animation: float 9s linear infinite;
+  }
+  .heart:before,.heart:after{
+    content:"";
+    position:absolute;
+    width:14px;height:14px;
+    border-radius:50%;
+    background:inherit;
+  }
+  .heart:before{ left:-7px; top:0; }
+  .heart:after{ top:-7px; left:0; }
+
+  @keyframes float{
+    to{ transform: translateY(-120vh) rotate(45deg); opacity:0; }
+  }
+
+  .shake{ animation: shake .6s; }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    25%{ transform:translateX(-10px); }
+    50%{ transform:translateX(10px); }
+    75%{ transform:translateX(-10px); }
+  }
+
+  /* =================== POPUP SURPRISE =================== */
+
+  .modalOverlay{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:20000;
+    backdrop-filter: blur(4px);
+  }
+  .modalOverlay.show{ display:flex; }
+
+  .modalCard{
+    background: rgba(180,215,170,.92);
+    padding:30px;
+    border-radius:26px;
+    max-width:460px;
+    text-align:center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.4);
+    animation: popIn .25s ease;
+  }
+  @keyframes popIn{
+    from{ transform:scale(.92); opacity:0; }
+    to{ transform:scale(1); opacity:1; }
+  }
+    /* ================= LISTE AVEC COEURS ================= */
+
+.card ul{
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.card ul li{
+  position: relative;
+  padding-left: 30px;
+  margin-bottom: 8px;
+}
+
+.card ul li::before{
+  content: "❤";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  font-size: 18px;
+  color: rgb(236, 61, 96);
+}
+
+.subtitleTop,
+.subtitleBottom{
+  color: white;
+  text-shadow: 0 3px 15px hsla(0, 0%, 0%, 0.85);
+    /* taille un peu plus grande */
+  font-size: 20px;
+}
+
+.nousDeux{
+  color: white;
+  text-shadow: 0 3px 5px rgba(0,0,0,.15);
+  font-size: clamp(22px, 3vw, 30px);
+}
+
+.footerWhite{
+  color: white;
+  text-shadow: 0 3px 10px rgba(0,0,0,.85);
+  font-size: 18px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ============= PUZZLE ============= -->
+<div id="puzzleScreen">
+  <h2>Étape ultime pour devenir mon Valentin cette année :</h2>
+  <div id="puzzleGrid" aria-label="Puzzle 9 cases"></div>
+</div>
+
+<!-- ============= SITE ============= -->
+<div id="mainSite">
+  <div class="hearts" id="hearts"></div>
+
+  <div class="wrap">
+    <header>
+  <p class="subtitleTop">Saint-Valoch' 2026 • K + P = &lt;3</p>    
+  <h1 class="bigTitle">Mon Perspicace Artiste Unique et Libre</h1>
+      <p class="subtitleBottom">
+  Un petit site pour te dire Je t'aime ! Bonne Saint-Valentin mon Paul d'Amour🍎.
+  Tu peux lancer la musique :p !
+</p>
+
+      <button id="btnReveal">Débloquer la surprise</button>
+      <button id="btnMusic">Musique</button>
+    </header>
+
+    <div class="card">
+      <h2>Notre compteur depuis notre rencontre</h2>
+      <p>eh oui, toussa toussa !</p>
+      <div class="counter">
+        <div class="chip"><b id="days">0</b><div>jours</div></div>
+        <div class="chip"><b id="hours">00</b><div>heures</div></div>
+        <div class="chip"><b id="mins">00</b><div>minutes</div></div>
+        <div class="chip"><b id="secs">00</b><div>secondes</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="nousDeux">Nous deux</h2>
+      <div class="gallery">
+        <img src="photo1.jpg" alt="Souvenir 1">
+        <img src="photo2.jpg" alt="Souvenir 2">
+        <img src="photo3.jpg" alt="Souvenir 3">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Liste non exhaustive de tes qualités infinies ...</h2>
+      <ul style="margin:0; padding-left:18px;">
+        <li>ton sourire charmeur</li>
+        <li>tes blagues au quotidien qui me font rire comme personne</li>
+        <li>ton soutien qui me réchauffe le coeur</li>
+        <li>tes bons petits plats occasionnellement réguliers :p </li>
+        <li>ton côté intelligent et fiable</li>
+        <li>1m90</li>
+         <li>toujours classe</li>
+        <li>tes beaux cheveux</li>
+        <li>ce que je ressens de fort quand je suis tout prêt de toi</li>
+        <li>ta sensibilité</li>
+        <li>ta créativité</li>
+        <li>tes yeux couleur océan</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Mot secret</h2>
+      <input id="secretInput" style="padding:10px;border-radius:10px;border:1px solid #333;width:220px;">
+      <button id="btnCheck">OK</button>
+      <p>Indice : Notre passion commune !</p>
+    </div>
+
+    <footer class="footerWhite">codé avec amour par ta petite Katty</footer>
+
+  </div>
+</div>
+
+<!-- ============= POPUP SURPRISE ============= -->
+<div id="surpriseModal" class="modalOverlay">
+  <div class="modalCard">
+    <h2>Bravo, tu es mon Valentin !</h2>
+    <p>Pour l'occasion, tu as le droit à un petit cadeau supplémentaire qui devrait optimiser tes nuits 😂💤</p>
+    <button id="closeModal">Fermer</button>
+  </div>
+</div>
+
+<audio id="audio" loop>
+  <source src="song.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  // ===== éléments =====
+  const puzzleScreen = document.getElementById("puzzleScreen");
+  const puzzleGrid   = document.getElementById("puzzleGrid");
+  const mainSite     = document.getElementById("mainSite");
+
+  const heartsLayer  = document.getElementById("hearts");
+
+  const btnReveal    = document.getElementById("btnReveal");
+  const btnMusic     = document.getElementById("btnMusic");
+  const btnCheck     = document.getElementById("btnCheck");
+  const secretInput  = document.getElementById("secretInput");
+
+  const daysEl  = document.getElementById("days");
+  const hoursEl = document.getElementById("hours");
+  const minsEl  = document.getElementById("mins");
+  const secsEl  = document.getElementById("secs");
+
+  const audio = document.getElementById("audio");
+
+  const modal = document.getElementById("surpriseModal");
+  const closeModal = document.getElementById("closeModal");
+
+  // ===================== PUZZLE 9 cases (swap libre) =====================
+  const rows = 3, cols = 3, total = 9, tileSize = 110;
+  let tiles = [...Array(total).keys()];
+  let selectedIndex = null;
+
+  function shuffleEasy(){
+    tiles = [...Array(total).keys()].sort(() => Math.random() - 0.5);
+    if (tiles.every((v,i)=>v===i)) shuffleEasy();
+  }
+
+  function renderPuzzle(){
+    puzzleGrid.innerHTML = "";
+    tiles.forEach((n, idx) => {
+      const d = document.createElement("div");
+      d.className = "tile" + (idx === selectedIndex ? " selected" : "");
+      const x = n % cols;
+      const y = Math.floor(n / cols);
+      d.style.backgroundPosition = `${-x * tileSize}px ${-y * tileSize}px`;
+      d.addEventListener("click", () => handleClick(idx));
+      puzzleGrid.appendChild(d);
+    });
+  }
+
+  function handleClick(idx){
+    if (selectedIndex === null){
+      selectedIndex = idx;
+      renderPuzzle();
+      return;
+    }
+    if (selectedIndex === idx){
+      selectedIndex = null;
+      renderPuzzle();
+      return;
+    }
+    [tiles[selectedIndex], tiles[idx]] = [tiles[idx], tiles[selectedIndex]];
+    selectedIndex = null;
+    renderPuzzle();
+    checkWin();
+  }
+
+  function checkWin(){
+    if (tiles.every((v,i)=>v===i)){
+      puzzleScreen.style.display = "none";
+      mainSite.style.display = "block";
+    }
+  }
+
+  shuffleEasy();
+  renderPuzzle();
+
+  // ===================== coeurs de fond =====================
+  function spawnBackgroundHeart(){
+    const h = document.createElement("div");
+    h.className = "heart";
+    h.style.left = (Math.random() * 100) + "vw";
+    h.style.bottom = "-20px";
+    const colors = ["pink","red","white"];
+    h.style.background = colors[Math.floor(Math.random()*colors.length)];
+    heartsLayer.appendChild(h);
+    setTimeout(() => h.remove(), 9000);
+  }
+  setInterval(spawnBackgroundHeart, 90);
+
+  // ===================== timer =====================
+  const start = new Date("2021-08-25T00:00:00").getTime();
+  setInterval(() => {
+    const diff = Date.now() - start;
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor(diff / 3600000) % 24;
+    const m = Math.floor(diff / 60000) % 60;
+    const s = Math.floor(diff / 1000) % 60;
+
+    daysEl.textContent  = d;
+    hoursEl.textContent = String(h).padStart(2,"0");
+    minsEl.textContent  = String(m).padStart(2,"0");
+    secsEl.textContent  = String(s).padStart(2,"0");
+  }, 1000);
+
+  // ===================== popup =====================
+  function openModal(){ modal.classList.add("show"); }
+  function closeTheModal(){ modal.classList.remove("show"); }
+
+  btnReveal.addEventListener("click", () => {
+    openModal();             // bouton surprise = POPUP
+  });
+
+  closeModal.addEventListener("click", () => {
+    closeTheModal();
+  });
+
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeTheModal();
+  });
+
+  // ===================== mot secret =====================
+  btnCheck.addEventListener("click", () => {
+  if (secretInput.value.trim().toLowerCase() === "art"){
+    megaFirework();        // explosion de coeurs
+    shake();               // tremblement
+  }
+});
+
+
+  // ===================== musique =====================
+  btnMusic.addEventListener("click", async () => {
+    try{
+      if (audio.paused) await audio.play();
+      else audio.pause();
+    }catch(e){
+      alert("Vérifie que song.mp3 est bien dans le même dossier que le fichier HTML.");
+    }
+  });
+
+  // ===================== feu d’artifice =====================
+  function megaFirework(){
+  const x = window.innerWidth / 2;
+  const y = window.innerHeight / 2;
+
+  // 12 salves rapides -> impression "feu d'artifice"
+  for(let wave = 0; wave < 12; wave++){
+    setTimeout(() => burstHearts(x, y, 220), wave * 70);
+  }
+
+  // une “super” salve finale
+  setTimeout(() => burstHearts(x, y, 420), 12 * 70 + 50);
+}
+
+function burstHearts(x, y, total){
+  const colors = ["pink","red","white"];
+
+  // étalement sur frames => fluide
+  let created = 0;
+  const perFrame = 28; // densité: augmente à 34 si ton Mac suit
+
+  function frame(){
+    const count = Math.min(perFrame, total - created);
+
+    for(let i=0; i<count; i++){
+      const p = document.createElement("div");
+      p.className = "heart";
+      p.style.position = "fixed";
+      p.style.left = x + "px";
+      p.style.top  = y + "px";
+      p.style.zIndex = 40000;
+      p.style.background = colors[Math.floor(Math.random()*colors.length)];
+
+      const a = Math.random() * Math.PI * 2;
+      const d = 220 + Math.random() * 900; // rayon énorme
+      const dx = Math.cos(a) * d;
+      const dy = Math.sin(a) * d;
+
+      const rot = 45; // coeur déjà à 45deg
+      const scale = 0.8 + Math.random() * 1.2;
+
+      p.animate(
+        [
+          { transform:`translate3d(0,0,0) rotate(${rot}deg) scale(${scale})`, opacity: 1 },
+          { transform:`translate3d(${dx}px, ${dy}px, 0) rotate(${rot}deg) scale(${scale})`, opacity: 0 }
+        ],
+        { duration: 1400, easing: "cubic-bezier(.12,.72,.18,1)" }
+      );
+
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1500);
+    }
+
+    created += count;
+    if (created < total) requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+
+
+
+
+
+  function shake(){
+    document.body.classList.add("shake");
+    setTimeout(()=>document.body.classList.remove("shake"), 650);
+  }
+
+});
+</script>
+
+</body>
+</html>
